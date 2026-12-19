@@ -11,7 +11,9 @@ export async function middleware(request: NextRequest) {
     pathname.startsWith("/api") ||
     pathname.startsWith("/uploads") ||
     pathname === "/favicon.ico" ||
-    /\.(png|jpg|jpeg|svg|webp|gif|ico)$/i.test(pathname)
+    pathname === "/icon.png" ||
+    pathname === "/manifest.webmanifest" ||
+    /\.(png|jpg|jpeg|svg|webp|gif|ico|webmanifest)$/i.test(pathname)
   ) {
     return NextResponse.next();
   }

@@ -60,19 +60,19 @@ export default function SignupPage() {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-[#f7f8fa] p-4 sm:p-6">
-      <div className="w-full max-w-2xl bg-white rounded-3xl shadow-xl border border-slate-200/80 p-6 sm:p-10">
-        <div className="flex items-center justify-between mb-6">
+    <div className="min-h-[100dvh] flex items-center justify-center bg-[#f7f8fa] p-3 sm:p-6">
+      <div className="w-full max-w-2xl bg-white rounded-2xl sm:rounded-3xl shadow-xl border border-slate-200/80 p-5 sm:p-10">
+        <div className="flex flex-col-reverse sm:flex-row sm:items-center justify-between gap-3 mb-6">
           <div className="flex items-center gap-3">
             <Image
               src="/logo.png"
               alt="Amritotsavam Logo"
               width={44}
               height={44}
-              className="rounded-xl object-cover border border-amber-200/80 shadow-sm"
+              className="rounded-xl object-cover border border-amber-200/80 shadow-sm flex-shrink-0"
             />
-            <div>
-              <h1 className="text-xl font-bold text-slate-900">
+            <div className="min-w-0">
+              <h1 className="text-lg sm:text-xl font-bold text-slate-900">
                 {FEST_NAME} — Student Registration
               </h1>
               <p className="text-xs text-slate-500">
@@ -82,7 +82,7 @@ export default function SignupPage() {
           </div>
           <Link
             href="/login"
-            className="inline-flex items-center gap-1.5 text-sm font-medium text-brand-700 hover:text-brand-800"
+            className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold text-brand-700 hover:text-brand-800 whitespace-nowrap w-fit"
           >
             <ArrowLeft className="w-4 h-4" />
             Back to Login

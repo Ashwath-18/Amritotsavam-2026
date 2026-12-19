@@ -145,7 +145,7 @@ export default function ProfilePage() {
 
           <Link
             href="/events"
-            className="px-4 py-2 rounded-xl bg-brand-700 text-white text-xs font-semibold hover:bg-brand-800 w-fit"
+            className="px-4 py-2 rounded-xl bg-brand-700 text-white text-xs font-semibold hover:bg-brand-800 w-full sm:w-fit text-center"
           >
             Browse More Events
           </Link>

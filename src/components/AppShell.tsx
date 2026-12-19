@@ -36,11 +36,11 @@ export default function AppShell({ user, children }: AppShellProps) {
   const isAdmin = user.role === "ADMIN";
 
   const mainNav = [
-    { label: "Home & Live Updates", href: "/", icon: Home },
-    { label: "Events", href: "/events", icon: CalendarDays },
-    { label: "Schedule & Venues", href: "/schedule", icon: Clock },
-    { label: "Results & Board", href: "/results", icon: Trophy },
-    { label: "My Profile", href: "/profile", icon: User },
+    { label: "Home & Live Updates", shortLabel: "Home", href: "/", icon: Home },
+    { label: "Events", shortLabel: "Events", href: "/events", icon: CalendarDays },
+    { label: "Schedule & Venues", shortLabel: "Schedule", href: "/schedule", icon: Clock },
+    { label: "Results & Board", shortLabel: "Results", href: "/results", icon: Trophy },
+    { label: "My Profile", shortLabel: "Profile", href: "/profile", icon: User },
   ];
 
   const adminNav = [
@@ -186,36 +186,39 @@ export default function AppShell({ user, children }: AppShellProps) {
 
       {/* Main Content Area */}
       <div className="flex-1 min-w-0 flex flex-col">
-        {/* Top Bar (matching reference image) */}
-        <header className="sticky top-0 z-30 h-16 bg-white/90 backdrop-blur border-b border-slate-200/80 px-4 sm:px-6 flex items-center justify-between gap-4">
-          <div className="flex items-center gap-3 flex-1 max-w-xl">
+        {/* Top Bar (responsive across phone & desktop) */}
+        <header className="sticky top-0 z-30 h-14 sm:h-16 bg-white/95 backdrop-blur border-b border-slate-200/80 px-3 sm:px-6 flex items-center justify-between gap-2.5 sm:gap-4">
+          <div className="flex items-center gap-2 sm:gap-3 flex-1 min-w-0 max-w-xl">
             <button
               onClick={() => setSidebarOpen(true)}
-              className="lg:hidden p-2 rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-50"
+              className="lg:hidden p-2 rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-50 flex-shrink-0"
               aria-label="Open menu"
             >
               <Menu className="w-5 h-5" />
             </button>
 
-            <form onSubmit={handleGlobalSearch} className="relative flex-1">
-              <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+            <form onSubmit={handleGlobalSearch} className="relative flex-1 min-w-0">
+              <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
               <input
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Search events, categories, or venues..."
-                className="w-full pl-10 pr-4 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:bg-white focus:ring-2 focus:ring-brand-500/30 focus:border-brand-500 transition"
+                placeholder="Search events or venues..."
+                className="w-full pl-9 pr-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:bg-white focus:ring-2 focus:ring-brand-500/30 focus:border-brand-500 transition"
               />
             </form>
           </div>
 
-          <div className="flex items-center gap-2.5">
-            <span className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
+          <div className="flex items-center gap-2 flex-shrink-0">
+            <span
+              className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200"
+              title="Fest Live"
+            >
               <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-              Fest Live
+              <span className="hidden sm:inline">Fest Live</span>
             </span>
             <span
-              className={`inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold border ${
+              className={`hidden sm:inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold border ${
                 isAdmin
                   ? "bg-brand-50 text-brand-700 border-brand-200"
                   : "bg-slate-100 text-slate-700 border-slate-200"
@@ -227,9 +230,39 @@ export default function AppShell({ user, children }: AppShellProps) {
         </header>
 
         {/* Page Body */}
-        <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-[1440px] w-full mx-auto">
+        <main className="flex-1 p-3.5 sm:p-6 lg:p-8 pb-24 lg:pb-8 max-w-[1440px] w-full mx-auto">
           {children}
         </main>
+
+        {/* Sticky Mobile Bottom Navigation Bar */}
+        <nav
+          aria-label="Mobile navigation"
+          className="lg:hidden fixed bottom-0 left-0 right-0 z-30 bg-white/95 backdrop-blur border-t border-slate-200/90 pb-safe shadow-[0_-4px_20px_rgba(15,23,42,0.06)]"
+        >
+          <div className="grid grid-cols-5 h-16 px-1">
+            {mainNav.map((item) => {
+              const Icon = item.icon;
+              const active =
+                item.href === "/" ? pathname === "/" : pathname.startsWith(item.href);
+              return (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  className={`flex flex-col items-center justify-center gap-0.5 rounded-xl mx-0.5 my-1 text-[10px] font-semibold transition ${
+                    active
+                      ? "text-brand-700 bg-brand-50/80"
+                      : "text-slate-500 hover:text-slate-800"
+                  }`}
+                >
+                  <Icon
+                    className={`w-5 h-5 ${active ? "text-brand-700" : "text-slate-400"}`}
+                  />
+                  <span className="truncate max-w-full px-1">{item.shortLabel}</span>
+                </Link>
+              );
+            })}
+          </div>
+        </nav>
       </div>
     </div>
   );

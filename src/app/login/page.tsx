@@ -61,44 +61,52 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-[#f7f8fa] p-4 sm:p-6">
-      <div className="w-full max-w-4xl bg-white rounded-3xl shadow-xl border border-slate-200/80 overflow-hidden grid grid-cols-1 md:grid-cols-12">
+    <div className="min-h-[100dvh] flex items-center justify-center bg-[#f7f8fa] p-3 sm:p-6">
+      <div className="w-full max-w-4xl bg-white rounded-2xl sm:rounded-3xl shadow-xl border border-slate-200/80 overflow-hidden grid grid-cols-1 md:grid-cols-12">
         {/* Left Cultural Fest Brand Panel */}
-        <div className="md:col-span-5 bg-gradient-to-br from-brand-800 via-brand-700 to-rose-700 text-white p-8 flex flex-col justify-between relative overflow-hidden">
+        <div className="md:col-span-5 bg-gradient-to-br from-brand-800 via-brand-700 to-rose-700 text-white p-5 sm:p-8 flex flex-col justify-between relative overflow-hidden">
           <div className="absolute -top-16 -right-16 w-48 h-48 rounded-full bg-white/10 blur-2xl" />
           <div className="absolute -bottom-20 -left-16 w-56 h-56 rounded-full bg-amber-300/15 blur-2xl" />
 
           <div className="relative z-10">
-            <div className="inline-flex items-center gap-2 bg-white/15 backdrop-blur-sm px-3 py-1.5 rounded-full text-xs font-medium mb-6">
+            <div className="hidden md:inline-flex items-center gap-2 bg-white/15 backdrop-blur-sm px-3 py-1.5 rounded-full text-xs font-medium mb-6">
               <Sparkles className="w-3.5 h-3.5 text-amber-200" />
               Official Fest Portal
             </div>
 
-            <div className="mb-5">
-              <div className="bg-[#ffebc0] rounded-2xl p-2 shadow-lg w-fit border border-amber-200/60 mb-4">
+            <div className="flex items-center gap-3.5 md:block md:mb-5">
+              <div className="bg-[#ffebc0] rounded-2xl p-1.5 md:p-2 shadow-lg w-fit border border-amber-200/60 md:mb-4 flex-shrink-0">
                 <Image
                   src="/logo-full.jpg"
                   alt="Amritotsavam 2026 — The Festival of Culture, Talent & Togetherness"
                   width={180}
                   height={180}
-                  className="rounded-xl object-contain"
+                  className="w-[72px] h-[72px] md:w-[180px] md:h-[180px] rounded-xl object-contain"
                   priority
                 />
               </div>
-              <h1 className="text-2xl font-bold tracking-tight">{FEST_NAME}</h1>
-              <p className="text-xs text-rose-100 mt-0.5">
-                The Festival of Culture, Talent &amp; Togetherness
-              </p>
+              <div className="min-w-0">
+                <div className="md:hidden inline-flex items-center gap-1.5 bg-white/15 px-2.5 py-0.5 rounded-full text-[10px] font-medium mb-1.5">
+                  <Sparkles className="w-3 h-3 text-amber-200" />
+                  Official Fest Portal
+                </div>
+                <h1 className="text-xl sm:text-2xl font-bold tracking-tight">
+                  {FEST_NAME}
+                </h1>
+                <p className="text-xs text-rose-100 mt-0.5">
+                  The Festival of Culture, Talent &amp; Togetherness
+                </p>
+              </div>
             </div>
 
-            <p className="text-sm text-rose-50/90 leading-relaxed">
+            <p className="hidden md:block text-sm text-rose-50/90 leading-relaxed">
               {FEST_TAGLINE}. Sign in to explore cultural events, receive live
               announcements, register solo or with your team, and track your
               participation.
             </p>
           </div>
 
-          <div className="relative z-10 mt-8 pt-6 border-t border-white/15 text-xs text-rose-100 space-y-1.5">
+          <div className="hidden md:block relative z-10 mt-8 pt-6 border-t border-white/15 text-xs text-rose-100 space-y-1.5">
             <p className="font-semibold text-white">Portal Access</p>
             <p>• Students: Browse events, register &amp; view profile pass</p>
             <p>• Admins: Publish events, live updates &amp; export Excel</p>
@@ -106,7 +114,7 @@ export default function LoginPage() {
         </div>
 
         {/* Right Sign-in Form */}
-        <div className="md:col-span-7 p-8 sm:p-10 flex flex-col justify-center">
+        <div className="md:col-span-7 p-6 sm:p-10 flex flex-col justify-center">
           <div className="mb-7">
             <h2 className="text-2xl font-bold text-slate-900">Sign in</h2>
             <p className="text-sm text-slate-500 mt-1">

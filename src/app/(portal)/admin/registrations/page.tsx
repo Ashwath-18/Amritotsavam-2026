@@ -159,128 +159,235 @@ function RegistrationsContent() {
             No registrations match your filter.
           </div>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse text-xs">
-              <thead>
-                <tr className="border-b border-slate-200 text-slate-500 uppercase tracking-wider text-[11px]">
-                  <th className="py-3 px-3">Reg ID</th>
-                  <th className="py-3 px-3">Event</th>
-                  <th className="py-3 px-3">Student / Lead</th>
-                  <th className="py-3 px-3">Roll No.</th>
-                  <th className="py-3 px-3">Dept &amp; Year</th>
-                  <th className="py-3 px-3">Contact</th>
-                  <th className="py-3 px-3">Team</th>
-                  <th className="py-3 px-3">Registered</th>
-                  <th className="py-3 px-3 text-right">Action</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100">
-                {filtered.map((reg) => {
-                  const isExpanded = expandedId === reg.id;
-                  const hasMembers = reg.members.length > 0;
-                  return (
-                    <React.Fragment key={reg.id}>
-                      <tr className="hover:bg-slate-50/70">
-                        <td className="py-3 px-3 font-mono text-slate-600">
-                          {reg.id.slice(0, 12)}
-                        </td>
-                        <td className="py-3 px-3 font-semibold text-slate-900">
+          <>
+            {/* Mobile Card List */}
+            <div className="md:hidden space-y-3">
+              {filtered.map((reg) => {
+                const isExpanded = expandedId === reg.id;
+                const hasMembers = reg.members.length > 0;
+                return (
+                  <div
+                    key={reg.id}
+                    className="p-4 rounded-2xl border border-slate-200 bg-slate-50/60 space-y-2.5 text-xs"
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0">
+                        <p className="text-[11px] font-semibold text-brand-700 truncate">
                           {reg.eventTitle}
-                        </td>
-                        <td className="py-3 px-3">
-                          <p className="font-semibold text-slate-900">
-                            {reg.studentName}
-                          </p>
-                          <p className="text-slate-500">{reg.studentEmail}</p>
-                        </td>
-                        <td className="py-3 px-3 font-medium text-slate-700">
+                        </p>
+                        <p className="text-sm font-bold text-slate-900">
+                          {reg.studentName}
+                        </p>
+                        <p className="text-slate-500 break-all">{reg.studentEmail}</p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => handleDeleteRegistration(reg)}
+                        title="Remove registration"
+                        className="p-2 rounded-xl border border-slate-200 bg-white text-rose-600 hover:bg-rose-50 flex-shrink-0"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-2 pt-2 border-t border-slate-200/70 text-[11px]">
+                      <div>
+                        <span className="text-slate-400">Roll No:</span>{" "}
+                        <span className="font-semibold text-slate-700">
                           {reg.studentRollNumber}
-                        </td>
-                        <td className="py-3 px-3 text-slate-600">
-                          {reg.studentDepartment} • {reg.studentAcademicYear}
-                        </td>
-                        <td className="py-3 px-3 text-slate-600">
+                        </span>
+                      </div>
+                      <div>
+                        <span className="text-slate-400">Phone:</span>{" "}
+                        <span className="font-semibold text-slate-700">
                           {reg.studentPhone}
-                        </td>
-                        <td className="py-3 px-3">
-                          {reg.teamName ? (
+                        </span>
+                      </div>
+                      <div>
+                        <span className="text-slate-400">Dept:</span>{" "}
+                        <span className="text-slate-700">{reg.studentDepartment}</span>
+                      </div>
+                      <div>
+                        <span className="text-slate-400">Date:</span>{" "}
+                        <span className="text-slate-700">
+                          {new Date(reg.createdAt).toLocaleDateString("en-IN")}
+                        </span>
+                      </div>
+                    </div>
+
+                    <div className="flex items-center justify-between pt-1">
+                      <span className="font-mono text-[10px] text-slate-400">
+                        {reg.id.slice(0, 12)}
+                      </span>
+                      {reg.teamName ? (
+                        <button
+                          type="button"
+                          onClick={() => setExpandedId(isExpanded ? null : reg.id)}
+                          className="inline-flex items-center gap-1 font-semibold text-brand-700"
+                        >
+                          Team: {reg.teamName} ({reg.totalMembers})
+                          {hasMembers &&
+                            (isExpanded ? (
+                              <ChevronUp className="w-3.5 h-3.5" />
+                            ) : (
+                              <ChevronDown className="w-3.5 h-3.5" />
+                            ))}
+                        </button>
+                      ) : (
+                        <span className="text-slate-500 font-medium">Solo</span>
+                      )}
+                    </div>
+
+                    {isExpanded && hasMembers && (
+                      <div className="pt-2 border-t border-slate-200/70 space-y-1.5">
+                        {reg.members.map((m, idx) => (
+                          <div
+                            key={idx}
+                            className="p-2 rounded-xl bg-white border border-slate-200 text-[11px]"
+                          >
+                            <p className="font-semibold text-slate-900">
+                              {m.name}{" "}
+                              <span className="text-slate-400 font-normal">
+                                ({m.role || "Member"})
+                              </span>
+                            </p>
+                            <p className="text-slate-600">
+                              {m.rollNumber || "-"}
+                              {m.phoneNumber ? ` • ${m.phoneNumber}` : ""}
+                            </p>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+
+            {/* Desktop Table View */}
+            <div className="hidden md:block overflow-x-auto">
+              <table className="w-full text-left border-collapse text-xs">
+                <thead>
+                  <tr className="border-b border-slate-200 text-slate-500 uppercase tracking-wider text-[11px]">
+                    <th className="py-3 px-3">Reg ID</th>
+                    <th className="py-3 px-3">Event</th>
+                    <th className="py-3 px-3">Student / Lead</th>
+                    <th className="py-3 px-3">Roll No.</th>
+                    <th className="py-3 px-3">Dept &amp; Year</th>
+                    <th className="py-3 px-3">Contact</th>
+                    <th className="py-3 px-3">Team</th>
+                    <th className="py-3 px-3">Registered</th>
+                    <th className="py-3 px-3 text-right">Action</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {filtered.map((reg) => {
+                    const isExpanded = expandedId === reg.id;
+                    const hasMembers = reg.members.length > 0;
+                    return (
+                      <React.Fragment key={reg.id}>
+                        <tr className="hover:bg-slate-50/70">
+                          <td className="py-3 px-3 font-mono text-slate-600">
+                            {reg.id.slice(0, 12)}
+                          </td>
+                          <td className="py-3 px-3 font-semibold text-slate-900">
+                            {reg.eventTitle}
+                          </td>
+                          <td className="py-3 px-3">
+                            <p className="font-semibold text-slate-900">
+                              {reg.studentName}
+                            </p>
+                            <p className="text-slate-500">{reg.studentEmail}</p>
+                          </td>
+                          <td className="py-3 px-3 font-medium text-slate-700">
+                            {reg.studentRollNumber}
+                          </td>
+                          <td className="py-3 px-3 text-slate-600">
+                            {reg.studentDepartment} • {reg.studentAcademicYear}
+                          </td>
+                          <td className="py-3 px-3 text-slate-600">
+                            {reg.studentPhone}
+                          </td>
+                          <td className="py-3 px-3">
+                            {reg.teamName ? (
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setExpandedId(isExpanded ? null : reg.id)
+                                }
+                                className="inline-flex items-center gap-1 text-left"
+                              >
+                                <span className="font-semibold text-brand-700">
+                                  {reg.teamName}
+                                </span>{" "}
+                                <span className="text-slate-500">
+                                  ({reg.totalMembers})
+                                </span>
+                                {hasMembers &&
+                                  (isExpanded ? (
+                                    <ChevronUp className="w-3.5 h-3.5 text-slate-400" />
+                                  ) : (
+                                    <ChevronDown className="w-3.5 h-3.5 text-slate-400" />
+                                  ))}
+                              </button>
+                            ) : (
+                              <span className="text-slate-400">Solo</span>
+                            )}
+                          </td>
+                          <td className="py-3 px-3 text-slate-500 whitespace-nowrap">
+                            {new Date(reg.createdAt).toLocaleDateString("en-IN")}
+                          </td>
+                          <td className="py-3 px-3 text-right">
                             <button
                               type="button"
-                              onClick={() =>
-                                setExpandedId(isExpanded ? null : reg.id)
-                              }
-                              className="inline-flex items-center gap-1 text-left"
+                              onClick={() => handleDeleteRegistration(reg)}
+                              title="Remove registration"
+                              className="p-1.5 rounded-lg border border-slate-200 text-rose-600 hover:bg-rose-50"
                             >
-                              <span className="font-semibold text-brand-700">
-                                {reg.teamName}
-                              </span>{" "}
-                              <span className="text-slate-500">
-                                ({reg.totalMembers})
-                              </span>
-                              {hasMembers &&
-                                (isExpanded ? (
-                                  <ChevronUp className="w-3.5 h-3.5 text-slate-400" />
-                                ) : (
-                                  <ChevronDown className="w-3.5 h-3.5 text-slate-400" />
-                                ))}
+                              <Trash2 className="w-3.5 h-3.5" />
                             </button>
-                          ) : (
-                            <span className="text-slate-400">Solo</span>
-                          )}
-                        </td>
-                        <td className="py-3 px-3 text-slate-500 whitespace-nowrap">
-                          {new Date(reg.createdAt).toLocaleDateString("en-IN")}
-                        </td>
-                        <td className="py-3 px-3 text-right">
-                          <button
-                            type="button"
-                            onClick={() => handleDeleteRegistration(reg)}
-                            title="Remove registration"
-                            className="p-1.5 rounded-lg border border-slate-200 text-rose-600 hover:bg-rose-50"
-                          >
-                            <Trash2 className="w-3.5 h-3.5" />
-                          </button>
-                        </td>
-                      </tr>
-                      {isExpanded && hasMembers && (
-                        <tr className="bg-slate-50/80">
-                          <td colSpan={9} className="px-4 py-3">
-                            <p className="text-[11px] font-bold text-slate-600 mb-2">
-                              Team Roster — {reg.teamName}
-                            </p>
-                            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
-                              {reg.members.map((m, idx) => (
-                                <div
-                                  key={idx}
-                                  className="p-2 rounded-lg bg-white border border-slate-200 text-[11px]"
-                                >
-                                  <p className="font-semibold text-slate-900">
-                                    {m.name}{" "}
-                                    <span className="text-slate-400 font-normal">
-                                      ({m.role || "Member"})
-                                    </span>
-                                  </p>
-                                  <p className="text-slate-600">
-                                    {m.rollNumber || "-"}
-                                    {m.phoneNumber ? ` • ${m.phoneNumber}` : ""}
-                                  </p>
-                                  {m.email && (
-                                    <p className="text-slate-500 truncate">
-                                      {m.email}
-                                    </p>
-                                  )}
-                                </div>
-                              ))}
-                            </div>
                           </td>
                         </tr>
-                      )}
-                    </React.Fragment>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
+                        {isExpanded && hasMembers && (
+                          <tr className="bg-slate-50/80">
+                            <td colSpan={9} className="px-4 py-3">
+                              <p className="text-[11px] font-bold text-slate-600 mb-2">
+                                Team Roster — {reg.teamName}
+                              </p>
+                              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
+                                {reg.members.map((m, idx) => (
+                                  <div
+                                    key={idx}
+                                    className="p-2 rounded-lg bg-white border border-slate-200 text-[11px]"
+                                  >
+                                    <p className="font-semibold text-slate-900">
+                                      {m.name}{" "}
+                                      <span className="text-slate-400 font-normal">
+                                        ({m.role || "Member"})
+                                      </span>
+                                    </p>
+                                    <p className="text-slate-600">
+                                      {m.rollNumber || "-"}
+                                      {m.phoneNumber ? ` • ${m.phoneNumber}` : ""}
+                                    </p>
+                                    {m.email && (
+                                      <p className="text-slate-500 truncate">
+                                        {m.email}
+                                      </p>
+                                    )}
+                                  </div>
+                                ))}
+                              </div>
+                            </td>
+                          </tr>
+                        )}
+                      </React.Fragment>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </>
         )}
       </div>
     </div>

@@ -125,7 +125,7 @@ export default function HomeDashboard({ user }: HomeDashboardProps) {
   return (
     <div className="space-y-6">
       {/* Welcome Banner */}
-      <section className="rounded-3xl bg-gradient-to-r from-brand-800 via-brand-700 to-rose-600 text-white p-6 sm:p-8 shadow-md relative overflow-hidden">
+      <section className="rounded-2xl sm:rounded-3xl bg-gradient-to-r from-brand-800 via-brand-700 to-rose-600 text-white p-5 sm:p-8 shadow-md relative overflow-hidden">
         <div className="absolute right-0 top-0 w-64 h-64 bg-white/10 rounded-full blur-3xl -translate-y-1/2 translate-x-1/4" />
         <div className="relative z-10 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-5">
           <div>
@@ -346,7 +346,7 @@ export default function HomeDashboard({ user }: HomeDashboardProps) {
                 No live updates posted yet.
               </div>
             ) : (
-              <div className="space-y-3 max-h-[640px] overflow-y-auto pr-1">
+              <div className="space-y-3 xl:max-h-[640px] xl:overflow-y-auto xl:pr-1">
                 {updates.map((upd) => {
                   const catMeta = getUpdateCategoryMeta(upd.category);
                   return (
@@ -430,12 +430,12 @@ export default function HomeDashboard({ user }: HomeDashboardProps) {
           </div>
 
           {!isAdmin && (
-            <div className="mt-4 bg-white p-4 rounded-2xl border border-slate-200/90 shadow-sm flex items-center justify-between gap-3">
-              <div className="flex items-center gap-3">
-                <div className="p-2.5 rounded-xl bg-emerald-50 text-emerald-700">
+            <div className="mt-4 bg-white p-4 rounded-2xl border border-slate-200/90 shadow-sm flex flex-wrap items-center justify-between gap-3">
+              <div className="flex items-center gap-3 min-w-0">
+                <div className="p-2.5 rounded-xl bg-emerald-50 text-emerald-700 flex-shrink-0">
                   <CheckCircle2 className="w-5 h-5" />
                 </div>
-                <div>
+                <div className="min-w-0">
                   <p className="text-xs font-bold text-slate-900">
                     Your Digital Fest Pass
                   </p>
@@ -446,7 +446,7 @@ export default function HomeDashboard({ user }: HomeDashboardProps) {
               </div>
               <Link
                 href="/profile"
-                className="px-3 py-1.5 rounded-xl bg-slate-900 text-white text-xs font-semibold hover:bg-slate-800"
+                className="px-3.5 py-2 rounded-xl bg-slate-900 text-white text-xs font-semibold hover:bg-slate-800 whitespace-nowrap"
               >
                 Open Profile
               </Link>

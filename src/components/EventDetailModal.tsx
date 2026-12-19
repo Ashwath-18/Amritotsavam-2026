@@ -203,15 +203,15 @@ export default function EventDetailModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 bg-slate-900/55 backdrop-blur-sm flex items-center justify-center p-4"
+      className="fixed inset-0 z-50 bg-slate-900/55 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4"
       onClick={onClose}
     >
       <div
-        className="bg-white rounded-3xl shadow-2xl w-full max-w-3xl max-h-[90vh] overflow-y-auto border border-slate-200"
+        className="bg-white rounded-t-3xl sm:rounded-3xl shadow-2xl w-full max-w-3xl max-h-[92dvh] overflow-y-auto border border-slate-200"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Top Poster */}
-        <div className="relative h-56 w-full bg-slate-100">
+        <div className="relative h-48 sm:h-56 w-full bg-slate-100">
           <img
             src={event.imageUrl || "/fallback.jpg"}
             alt={event.title}

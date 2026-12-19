@@ -91,7 +91,7 @@ export default function ScheduleTimeline({ user }: ScheduleTimelineProps) {
         <select
           value={venueFilter}
           onChange={(e) => setVenueFilter(e.target.value)}
-          className="px-3.5 py-2 rounded-xl border border-slate-200 bg-white text-xs sm:text-sm font-medium text-slate-700 shadow-sm w-fit"
+          className="px-3.5 py-2 rounded-xl border border-slate-200 bg-white text-xs sm:text-sm font-medium text-slate-700 shadow-sm w-full sm:w-fit"
         >
           <option value="ALL">All Campus Venues</option>
           {venues.map((v) => (

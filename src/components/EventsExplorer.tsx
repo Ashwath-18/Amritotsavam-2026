@@ -166,7 +166,7 @@ export default function EventsExplorer({ user }: EventsExplorerProps) {
       {/* Main White Filter + Grid Card (matching reference screenshot) */}
       <div className="bg-white rounded-3xl border border-slate-200/90 shadow-sm p-4 sm:p-6 space-y-5">
         {/* Status Tabs with Counts (underline style matching reference) */}
-        <div className="flex items-center gap-1 sm:gap-2 overflow-x-auto border-b border-slate-200/80">
+        <div className="flex items-center gap-1 sm:gap-2 overflow-x-auto no-scrollbar border-b border-slate-200/80 -mx-1 px-1">
           {tabs.map((tab) => {
             const active = statusFilter === tab.key;
             return (
@@ -208,13 +208,13 @@ export default function EventsExplorer({ user }: EventsExplorerProps) {
             />
           </div>
 
-          <div className="flex flex-wrap items-center gap-2.5">
-            <div className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs">
-              <Filter className="w-3.5 h-3.5 text-slate-400" />
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="flex-1 min-w-[140px] sm:flex-none inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs">
+              <Filter className="w-3.5 h-3.5 text-slate-400 flex-shrink-0" />
               <select
                 value={categoryFilter}
                 onChange={(e) => setCategoryFilter(e.target.value)}
-                className="bg-transparent font-medium text-slate-700 focus:outline-none"
+                className="w-full bg-transparent font-medium text-slate-700 focus:outline-none"
               >
                 <option value="ALL">All Categories</option>
                 {EVENT_CATEGORIES.map((cat) => (
@@ -230,7 +230,7 @@ export default function EventsExplorer({ user }: EventsExplorerProps) {
               onChange={(e) =>
                 setTypeFilter(e.target.value as "ALL" | "SOLO" | "GROUP")
               }
-              className="px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs font-medium text-slate-700 focus:outline-none"
+              className="flex-1 min-w-[120px] sm:flex-none px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs font-medium text-slate-700 focus:outline-none"
             >
               <option value="ALL">Solo &amp; Team</option>
               <option value="SOLO">Solo Only</option>
@@ -264,7 +264,7 @@ export default function EventsExplorer({ user }: EventsExplorerProps) {
             </button>
           </div>
         ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-5">
             {filteredEvents.map((ev) => (
               <EventCard
                 key={ev.id}
