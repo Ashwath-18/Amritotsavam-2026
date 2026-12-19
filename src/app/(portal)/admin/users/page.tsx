@@ -1,0 +1,182 @@
+"use client";
+
+import React, { useCallback, useEffect, useMemo, useState } from "react";
+import toast from "react-hot-toast";
+import { Search, Shield, UserCheck, UserX } from "lucide-react";
+import type { SafeUser, UserRole, UserStatus } from "@/lib/types";
+
+export default function AdminUsersPage() {
+  const [users, setUsers] = useState<SafeUser[]>([]);
+  const [search, setSearch] = useState("");
+  const [loading, setLoading] = useState(true);
+
+  const loadUsers = useCallback(async () => {
+    try {
+      const res = await fetch("/api/admin/users", { cache: "no-store" });
+      const json = await res.json();
+      if (json.success) setUsers(json.data || []);
+    } catch {
+      toast.error("Failed to fetch users.");
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    loadUsers();
+  }, [loadUsers]);
+
+  const updateUser = async (
+    userId: string,
+    patch: { role?: UserRole; status?: UserStatus }
+  ) => {
+    const res = await fetch("/api/admin/users", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ userId, ...patch }),
+    });
+    const json = await res.json();
+    if (!res.ok || !json.success) {
+      toast.error(json.message || "Update failed.");
+      return;
+    }
+    toast.success("User updated.");
+    loadUsers();
+  };
+
+  const filtered = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    if (!q) return users;
+    return users.filter((u) =>
+      `${u.name} ${u.email} ${u.rollNumber} ${u.department} ${u.role}`
+        .toLowerCase()
+        .includes(q)
+    );
+  }, [users, search]);
+
+  return (
+    <div className="space-y-6">
+      <div>
+        <h1 className="text-2xl font-bold text-slate-900">
+          Users &amp; Role Management
+        </h1>
+        <p className="text-sm text-slate-500 mt-0.5">
+          Manage student accounts, assign fest admins, or restrict access
+        </p>
+      </div>
+
+      <div className="bg-white rounded-3xl border border-slate-200/90 shadow-sm p-5 space-y-4">
+        <div className="relative max-w-md">
+          <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+          <input
+            type="text"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Search by name, email, roll no., or dept..."
+            className="w-full pl-10 pr-4 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl"
+          />
+        </div>
+
+        {loading ? (
+          <div className="py-12 text-center text-sm text-slate-500">
+            Loading users...
+          </div>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full text-left border-collapse text-xs">
+              <thead>
+                <tr className="border-b border-slate-200 text-slate-500 uppercase tracking-wider text-[11px]">
+                  <th className="py-3 px-3">Name &amp; Email</th>
+                  <th className="py-3 px-3">Roll Number</th>
+                  <th className="py-3 px-3">Department &amp; Year</th>
+                  <th className="py-3 px-3">Phone</th>
+                  <th className="py-3 px-3">Role</th>
+                  <th className="py-3 px-3">Status</th>
+                  <th className="py-3 px-3 text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {filtered.map((u) => (
+                  <tr key={u.id} className="hover:bg-slate-50/70">
+                    <td className="py-3 px-3">
+                      <p className="font-semibold text-slate-900">{u.name}</p>
+                      <p className="text-slate-500">{u.email}</p>
+                    </td>
+                    <td className="py-3 px-3 font-medium text-slate-700">
+                      {u.rollNumber}
+                    </td>
+                    <td className="py-3 px-3 text-slate-600">
+                      {u.department} • {u.academicYear}
+                    </td>
+                    <td className="py-3 px-3 text-slate-600">{u.phoneNumber}</td>
+                    <td className="py-3 px-3">
+                      <span
+                        className={`px-2.5 py-0.5 rounded-full text-[11px] font-semibold ${
+                          u.role === "ADMIN"
+                            ? "bg-brand-50 text-brand-700 border border-brand-200"
+                            : "bg-slate-100 text-slate-700"
+                        }`}
+                      >
+                        {u.role}
+                      </span>
+                    </td>
+                    <td className="py-3 px-3">
+                      <span
+                        className={`px-2.5 py-0.5 rounded-full text-[11px] font-semibold ${
+                          u.status === "ACTIVE"
+                            ? "bg-emerald-50 text-emerald-700"
+                            : "bg-rose-50 text-rose-700"
+                        }`}
+                      >
+                        {u.status}
+                      </span>
+                    </td>
+                    <td className="py-3 px-3 text-right">
+                      <div className="inline-flex items-center gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() =>
+                            updateUser(u.id, {
+                              role: u.role === "ADMIN" ? "STUDENT" : "ADMIN",
+                            })
+                          }
+                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-slate-200 hover:bg-slate-100 text-slate-700 font-medium"
+                        >
+                          <Shield className="w-3 h-3" />
+                          {u.role === "ADMIN" ? "Make Student" : "Make Admin"}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            updateUser(u.id, {
+                              status: u.status === "ACTIVE" ? "BLOCKED" : "ACTIVE",
+                            })
+                          }
+                          className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border font-medium ${
+                            u.status === "ACTIVE"
+                              ? "border-rose-200 text-rose-700 hover:bg-rose-50"
+                              : "border-emerald-200 text-emerald-700 hover:bg-emerald-50"
+                          }`}
+                        >
+                          {u.status === "ACTIVE" ? (
+                            <>
+                              <UserX className="w-3 h-3" /> Block
+                            </>
+                          ) : (
+                            <>
+                              <UserCheck className="w-3 h-3" /> Activate
+                            </>
+                          )}
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
