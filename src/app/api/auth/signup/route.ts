@@ -66,12 +66,12 @@ export async function POST(request: Request) {
       request.url.startsWith("https://") ||
       request.headers.get("x-forwarded-proto") === "https";
 
+    // Session cookie (no maxAge/expires) so closing the browser clears the login
     response.cookies.set(SESSION_COOKIE_NAME, token, {
       httpOnly: true,
       sameSite: "lax",
       secure: isHttps,
       path: "/",
-      maxAge: 60 * 60 * 24 * 7,
     });
 
     return response;

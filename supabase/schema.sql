@@ -119,6 +119,11 @@ ALTER TABLE registrations ENABLE ROW LEVEL SECURITY;
 ALTER TABLE live_updates ENABLE ROW LEVEL SECURITY;
 ALTER TABLE results ENABLE ROW LEVEL SECURITY;
 
+-- Ensure service_role always has table & sequence permissions (required on newer Supabase projects)
+GRANT USAGE ON SCHEMA public TO service_role;
+GRANT ALL PRIVILEGES ON ALL TABLES IN SCHEMA public TO service_role;
+GRANT ALL PRIVILEGES ON ALL SEQUENCES IN SCHEMA public TO service_role;
+
 -- ============================================================================
 -- Seed Default Admin Account (Change password immediately after first login!)
 -- Default Admin: admin@amritotsavam.edu / Admin@2026

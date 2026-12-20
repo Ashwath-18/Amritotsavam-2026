@@ -27,7 +27,7 @@ export async function signSessionToken(payload: SessionUser): Promise<string> {
   })
     .setProtectedHeader({ alg: "HS256" })
     .setIssuedAt()
-    .setExpirationTime("7d")
+    .setExpirationTime("12h")
     .sign(getJwtSecret());
 }
 
