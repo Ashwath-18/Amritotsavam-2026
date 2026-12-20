@@ -84,6 +84,12 @@ export interface Registration {
   id: string;
   eventId: string;
   userId: string;
+  participantName?: string;
+  participantRollNumber?: string;
+  participantEmail?: string;
+  participantPhone?: string;
+  participantDepartment?: string;
+  participantAcademicYear?: string;
   teamName: string;
   totalMembers: number;
   members: TeamMember[];

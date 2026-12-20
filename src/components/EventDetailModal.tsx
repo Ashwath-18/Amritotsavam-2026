@@ -18,7 +18,12 @@ import {
   Users,
   X,
 } from "lucide-react";
-import { EVENT_STATUS_LIST, getEventStatusMeta } from "@/lib/constants";
+import {
+  ACADEMIC_YEARS,
+  DEPARTMENTS,
+  EVENT_STATUS_LIST,
+  getEventStatusMeta,
+} from "@/lib/constants";
 import type {
   EventStatus,
   FestEventWithMeta,
@@ -42,9 +47,15 @@ export default function EventDetailModal({
   onEditEvent,
 }: EventDetailModalProps) {
   const isAdmin = user.role === "ADMIN";
+  const [participantName, setParticipantName] = useState("");
+  const [participantRollNumber, setParticipantRollNumber] = useState("");
+  const [participantEmail, setParticipantEmail] = useState("");
+  const [participantPhone, setParticipantPhone] = useState("");
+  const [participantDepartment, setParticipantDepartment] = useState("");
+  const [participantAcademicYear, setParticipantAcademicYear] = useState("");
   const [teamName, setTeamName] = useState("");
   const [notes, setNotes] = useState("");
-  const [members, setMembers] = useState<TeamMember[]>([]);
+  const [extraMembers, setExtraMembers] = useState<TeamMember[]>([]);
   const [submitting, setSubmitting] = useState(false);
   const [updatingStatus, setUpdatingStatus] = useState(false);
 
@@ -59,33 +70,30 @@ export default function EventDetailModal({
 
   useEffect(() => {
     if (!event) return;
+    // Always reset to blank fields so the student enters required details manually per event
+    setParticipantName("");
+    setParticipantRollNumber("");
+    setParticipantEmail("");
+    setParticipantPhone("");
+    setParticipantDepartment("");
+    setParticipantAcademicYear("");
     setTeamName("");
     setNotes("");
     if (event.isGroup) {
-      const initialCount = Math.max(1, event.minTeamSize);
-      setMembers(
-        Array.from({ length: initialCount }, (_, index) =>
-          index === 0
-            ? {
-                name: user.name,
-                email: user.email,
-                rollNumber: user.rollNumber,
-                phoneNumber: user.phoneNumber,
-                role: "Team Leader",
-              }
-            : {
-                name: "",
-                email: "",
-                rollNumber: "",
-                phoneNumber: "",
-                role: "Member",
-              }
-        )
+      const additionalCount = Math.max(0, event.minTeamSize - 1);
+      setExtraMembers(
+        Array.from({ length: additionalCount }, () => ({
+          name: "",
+          email: "",
+          rollNumber: "",
+          phoneNumber: "",
+          role: "Member",
+        }))
       );
     } else {
-      setMembers([]);
+      setExtraMembers([]);
     }
-  }, [event, user]);
+  }, [event]);
 
   if (!event) return null;
 
@@ -94,20 +102,22 @@ export default function EventDetailModal({
   const canRegister =
     !isAdmin && !event.isRegistered && event.status === "OPEN" && !isFull;
 
+  const totalTeamCount = 1 + extraMembers.length;
+
   const addTeamMember = () => {
-    if (members.length >= event.maxTeamSize) {
+    if (totalTeamCount >= event.maxTeamSize) {
       toast.error(`Maximum ${event.maxTeamSize} members allowed.`);
       return;
     }
-    setMembers([
-      ...members,
+    setExtraMembers((prev) => [
+      ...prev,
       { name: "", email: "", rollNumber: "", phoneNumber: "", role: "Member" },
     ]);
   };
 
   const removeTeamMember = (index: number) => {
-    if (index === 0 || members.length <= event.minTeamSize) return;
-    setMembers(members.filter((_, i) => i !== index));
+    if (totalTeamCount <= event.minTeamSize) return;
+    setExtraMembers((prev) => prev.filter((_, i) => i !== index));
   };
 
   const updateMemberField = (
@@ -115,21 +125,49 @@ export default function EventDetailModal({
     field: keyof TeamMember,
     value: string
   ) => {
-    setMembers((prev) =>
+    setExtraMembers((prev) =>
       prev.map((m, i) => (i === index ? { ...m, [field]: value } : m))
     );
   };
 
   const handleRegister = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (
+      !participantName.trim() ||
+      !participantRollNumber.trim() ||
+      !participantEmail.trim() ||
+      !participantPhone.trim() ||
+      !participantDepartment ||
+      !participantAcademicYear
+    ) {
+      toast.error("Please enter all required participant details.");
+      return;
+    }
+
+    const compiledMembers: TeamMember[] = event.isGroup
+      ? [
+          {
+            name: participantName.trim(),
+            rollNumber: participantRollNumber.trim().toUpperCase(),
+            email: participantEmail.trim().toLowerCase(),
+            phoneNumber: participantPhone.trim(),
+            role: "Team Leader",
+          },
+          ...extraMembers,
+        ]
+      : [];
+
     if (event.isGroup) {
       if (!teamName.trim()) {
         toast.error("Please enter your team name.");
         return;
       }
-      for (let i = 0; i < members.length; i++) {
-        if (!members[i].name.trim() || !members[i].rollNumber.trim()) {
-          toast.error(`Please fill Name & Roll Number for member #${i + 1}.`);
+      for (let i = 0; i < extraMembers.length; i++) {
+        if (
+          !extraMembers[i].name.trim() ||
+          !extraMembers[i].rollNumber.trim()
+        ) {
+          toast.error(`Please fill Name & Roll Number for member #${i + 2}.`);
           return;
         }
       }
@@ -140,7 +178,17 @@ export default function EventDetailModal({
       const res = await fetch(`/api/events/${event.id}/register`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ teamName, members, notes }),
+        body: JSON.stringify({
+          participantName,
+          participantRollNumber,
+          participantEmail,
+          participantPhone,
+          participantDepartment,
+          participantAcademicYear,
+          teamName,
+          members: compiledMembers,
+          notes,
+        }),
       });
       const data = await res.json();
       if (!res.ok || !data.success) {
@@ -445,27 +493,116 @@ export default function EventDetailModal({
                   Register for {event.title}
                 </h3>
                 <p className="text-xs text-slate-500 mt-0.5">
-                  Confirmation email will be sent to <strong>{user.email}</strong>
+                  Please enter all required details manually for this event.
+                  Confirmation mail will be sent to your login email{" "}
+                  <strong>{user.email}</strong>.
                 </p>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs bg-white p-3 rounded-xl border border-slate-200/80">
-                <div>
-                  <span className="text-slate-400">Name:</span>{" "}
-                  <span className="font-semibold text-slate-800">{user.name}</span>
-                </div>
-                <div>
-                  <span className="text-slate-400">Roll No:</span>{" "}
-                  <span className="font-semibold text-slate-800">{user.rollNumber}</span>
-                </div>
-                <div>
-                  <span className="text-slate-400">Dept:</span>{" "}
-                  <span className="font-semibold text-slate-800">{user.department}</span>
+              <div className="space-y-2">
+                <p className="text-xs font-semibold text-slate-700">
+                  {event.isGroup
+                    ? "Team Leader Details *"
+                    : "Participant Details *"}
+                </p>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-[11px] font-semibold text-slate-600 mb-1">
+                      Full Name *
+                    </label>
+                    <input
+                      type="text"
+                      value={participantName}
+                      onChange={(e) => setParticipantName(e.target.value)}
+                      placeholder="Enter full name"
+                      className="w-full px-3.5 py-2 text-sm bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-500"
+                      required
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-semibold text-slate-600 mb-1">
+                      Roll Number *
+                    </label>
+                    <input
+                      type="text"
+                      value={participantRollNumber}
+                      onChange={(e) =>
+                        setParticipantRollNumber(e.target.value.toUpperCase())
+                      }
+                      placeholder="CB.EN.U4CSE23001"
+                      className="w-full px-3.5 py-2 text-sm bg-white border border-slate-300 rounded-xl uppercase font-mono focus:outline-none focus:ring-2 focus:ring-brand-500"
+                      required
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-semibold text-slate-600 mb-1">
+                      Email ID *
+                    </label>
+                    <input
+                      type="email"
+                      value={participantEmail}
+                      onChange={(e) => setParticipantEmail(e.target.value)}
+                      placeholder="Enter email address"
+                      className="w-full px-3.5 py-2 text-sm bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-500"
+                      required
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-semibold text-slate-600 mb-1">
+                      Phone Number *
+                    </label>
+                    <input
+                      type="tel"
+                      value={participantPhone}
+                      onChange={(e) => setParticipantPhone(e.target.value)}
+                      placeholder="10-digit mobile number"
+                      className="w-full px-3.5 py-2 text-sm bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-500"
+                      required
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-semibold text-slate-600 mb-1">
+                      Department *
+                    </label>
+                    <select
+                      value={participantDepartment}
+                      onChange={(e) => setParticipantDepartment(e.target.value)}
+                      className="w-full px-3.5 py-2 text-sm bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-500"
+                      required
+                    >
+                      <option value="">Select department</option>
+                      {DEPARTMENTS.filter((d) => d !== "Cultural Committee").map(
+                        (dept) => (
+                          <option key={dept} value={dept}>
+                            {dept}
+                          </option>
+                        )
+                      )}
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-semibold text-slate-600 mb-1">
+                      Academic Year *
+                    </label>
+                    <select
+                      value={participantAcademicYear}
+                      onChange={(e) => setParticipantAcademicYear(e.target.value)}
+                      className="w-full px-3.5 py-2 text-sm bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-500"
+                      required
+                    >
+                      <option value="">Select year</option>
+                      {ACADEMIC_YEARS.map((yr) => (
+                        <option key={yr} value={yr}>
+                          {yr}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
                 </div>
               </div>
 
               {event.isGroup && (
-                <div className="space-y-3">
+                <div className="space-y-3 pt-2 border-t border-slate-200/80">
                   <div>
                     <label className="block text-xs font-semibold text-slate-700 mb-1">
                       Team Name *
@@ -483,9 +620,10 @@ export default function EventDetailModal({
                   <div className="space-y-2">
                     <div className="flex items-center justify-between">
                       <label className="text-xs font-semibold text-slate-700">
-                        Team Members ({members.length} / {event.maxTeamSize})
+                        Additional Team Members ({totalTeamCount} /{" "}
+                        {event.maxTeamSize} total)
                       </label>
-                      {members.length < event.maxTeamSize && (
+                      {totalTeamCount < event.maxTeamSize && (
                         <button
                           type="button"
                           onClick={addTeamMember}
@@ -496,7 +634,7 @@ export default function EventDetailModal({
                       )}
                     </div>
 
-                    {members.map((member, idx) => (
+                    {extraMembers.map((member, idx) => (
                       <div
                         key={idx}
                         className="grid grid-cols-1 sm:grid-cols-12 gap-2 p-2.5 bg-white rounded-xl border border-slate-200 items-center"
@@ -507,20 +645,22 @@ export default function EventDetailModal({
                           onChange={(e) =>
                             updateMemberField(idx, "name", e.target.value)
                           }
-                          placeholder="Full Name *"
-                          disabled={idx === 0}
-                          className="sm:col-span-3 px-2.5 py-1.5 text-xs border border-slate-200 rounded-lg disabled:bg-slate-50"
+                          placeholder={`Member #${idx + 2} Name *`}
+                          className="sm:col-span-3 px-2.5 py-1.5 text-xs border border-slate-200 rounded-lg"
                           required
                         />
                         <input
                           type="text"
                           value={member.rollNumber}
                           onChange={(e) =>
-                            updateMemberField(idx, "rollNumber", e.target.value)
+                            updateMemberField(
+                              idx,
+                              "rollNumber",
+                              e.target.value.toUpperCase()
+                            )
                           }
                           placeholder="Roll No. *"
-                          disabled={idx === 0}
-                          className="sm:col-span-3 px-2.5 py-1.5 text-xs border border-slate-200 rounded-lg uppercase disabled:bg-slate-50"
+                          className="sm:col-span-3 px-2.5 py-1.5 text-xs border border-slate-200 rounded-lg uppercase font-mono"
                           required
                         />
                         <input
@@ -530,8 +670,7 @@ export default function EventDetailModal({
                             updateMemberField(idx, "email", e.target.value)
                           }
                           placeholder="Email"
-                          disabled={idx === 0}
-                          className="sm:col-span-3 px-2.5 py-1.5 text-xs border border-slate-200 rounded-lg disabled:bg-slate-50"
+                          className="sm:col-span-3 px-2.5 py-1.5 text-xs border border-slate-200 rounded-lg"
                         />
                         <input
                           type="tel"
@@ -540,11 +679,10 @@ export default function EventDetailModal({
                             updateMemberField(idx, "phoneNumber", e.target.value)
                           }
                           placeholder="Phone"
-                          disabled={idx === 0}
-                          className="sm:col-span-2 px-2.5 py-1.5 text-xs border border-slate-200 rounded-lg disabled:bg-slate-50"
+                          className="sm:col-span-2 px-2.5 py-1.5 text-xs border border-slate-200 rounded-lg"
                         />
                         <div className="sm:col-span-1 flex items-center justify-end">
-                          {idx > 0 && members.length > event.minTeamSize ? (
+                          {totalTeamCount > event.minTeamSize ? (
                             <button
                               type="button"
                               onClick={() => removeTeamMember(idx)}
@@ -554,7 +692,7 @@ export default function EventDetailModal({
                             </button>
                           ) : (
                             <span className="text-[10px] font-semibold text-slate-400">
-                              {idx === 0 ? "Lead" : "Req"}
+                              Req
                             </span>
                           )}
                         </div>

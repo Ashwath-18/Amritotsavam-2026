@@ -6,32 +6,28 @@ import {
 } from "@/lib/auth";
 import { createUser, findUserByEmail } from "@/lib/db";
 import { jsonError } from "@/lib/api-helpers";
-import { isValidEmail, isValidPhone, sanitizeText } from "@/lib/validators";
+import {
+  extractRollNumberFromEmail,
+  isValidEmail,
+  sanitizeText,
+} from "@/lib/validators";
 
 export async function POST(request: Request) {
   try {
     const body = await request.json();
-    const name = sanitizeText(body.name, 120);
     const email = sanitizeText(body.email, 200).toLowerCase();
     const password = typeof body.password === "string" ? body.password : "";
-    const rollNumber = sanitizeText(body.rollNumber, 50).toUpperCase();
-    const phoneNumber = sanitizeText(body.phoneNumber, 20);
-    const department = sanitizeText(body.department, 120);
-    const academicYear = sanitizeText(body.academicYear, 40);
 
-    if (
-      !name ||
-      !isValidEmail(email) ||
-      password.length < 6 ||
-      !rollNumber ||
-      !isValidPhone(phoneNumber) ||
-      !department ||
-      !academicYear
-    ) {
+    if (!isValidEmail(email) || password.length < 6) {
       return jsonError(
-        "Please fill all fields properly (valid email, 10-digit phone, roll number, and password of at least 6 characters).",
+        "Please enter a valid email ID and a password of at least 6 characters.",
         400
       );
+    }
+
+    const rollNumber = extractRollNumberFromEmail(email);
+    if (!rollNumber) {
+      return jsonError("Could not determine roll number from email ID.", 400);
     }
 
     const existing = await findUserByEmail(email);
@@ -41,20 +37,19 @@ export async function POST(request: Request) {
 
     const passwordHash = await hashPassword(password);
     const user = await createUser({
-      name,
+      name: rollNumber,
       email,
       passwordHash,
-      rollNumber,
-      phoneNumber,
-      department,
-      academicYear,
+      phoneNumber: sanitizeText(body.phoneNumber, 20),
+      department: sanitizeText(body.department, 120),
+      academicYear: sanitizeText(body.academicYear, 40),
       role: "STUDENT",
     });
 
     const token = await signSessionToken({
       userId: user.id,
       email: user.email,
-      name: user.name,
+      name: user.rollNumber,
       role: user.role,
     });
 

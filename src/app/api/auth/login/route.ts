@@ -6,7 +6,7 @@ import {
 } from "@/lib/auth";
 import { findUserByEmail } from "@/lib/db";
 import { jsonError } from "@/lib/api-helpers";
-import { isValidEmail } from "@/lib/validators";
+import { extractRollNumberFromEmail, isValidEmail } from "@/lib/validators";
 
 export async function POST(request: Request) {
   try {
@@ -35,10 +35,11 @@ export async function POST(request: Request) {
       return jsonError("Invalid email ID or password.", 401);
     }
 
+    const derivedRoll = extractRollNumberFromEmail(user.email);
     const token = await signSessionToken({
       userId: user.id,
       email: user.email,
-      name: user.name,
+      name: derivedRoll,
       role: user.role,
     });
 
@@ -47,11 +48,11 @@ export async function POST(request: Request) {
       message: "Login successful",
       data: {
         id: user.id,
-        name: user.name,
+        name: derivedRoll,
         email: user.email,
         role: user.role,
         department: user.department,
-        rollNumber: user.rollNumber,
+        rollNumber: derivedRoll,
       },
     });
 

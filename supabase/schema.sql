@@ -8,13 +8,13 @@ CREATE EXTENSION IF NOT EXISTS "pgcrypto";
 -- 1. Users (Students & Admins)
 CREATE TABLE IF NOT EXISTS users (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-  name TEXT NOT NULL,
+  name TEXT NOT NULL DEFAULT '',
   email TEXT UNIQUE NOT NULL,
   password_hash TEXT NOT NULL,
   roll_number TEXT NOT NULL,
-  phone_number TEXT NOT NULL,
-  department TEXT NOT NULL,
-  academic_year TEXT NOT NULL,
+  phone_number TEXT NOT NULL DEFAULT '',
+  department TEXT NOT NULL DEFAULT '',
+  academic_year TEXT NOT NULL DEFAULT '',
   role TEXT NOT NULL DEFAULT 'STUDENT' CHECK (role IN ('ADMIN', 'STUDENT')),
   status TEXT NOT NULL DEFAULT 'ACTIVE' CHECK (status IN ('ACTIVE', 'BLOCKED')),
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
@@ -44,11 +44,17 @@ CREATE TABLE IF NOT EXISTS events (
   updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
--- 3. Event Registrations (Solo & Team)
+-- 3. Event Registrations (Solo & Team — stores manually submitted per-event details)
 CREATE TABLE IF NOT EXISTS registrations (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   event_id UUID NOT NULL REFERENCES events(id) ON DELETE CASCADE,
   user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  participant_name TEXT NOT NULL DEFAULT '',
+  participant_roll_number TEXT NOT NULL DEFAULT '',
+  participant_email TEXT NOT NULL DEFAULT '',
+  participant_phone TEXT NOT NULL DEFAULT '',
+  participant_department TEXT NOT NULL DEFAULT '',
+  participant_academic_year TEXT NOT NULL DEFAULT '',
   team_name TEXT DEFAULT '',
   total_members INT NOT NULL DEFAULT 1,
   members JSONB NOT NULL DEFAULT '[]'::jsonb,
@@ -57,6 +63,14 @@ CREATE TABLE IF NOT EXISTS registrations (
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
+
+-- Safe migration if you already ran an earlier version of schema.sql
+ALTER TABLE registrations ADD COLUMN IF NOT EXISTS participant_name TEXT NOT NULL DEFAULT '';
+ALTER TABLE registrations ADD COLUMN IF NOT EXISTS participant_roll_number TEXT NOT NULL DEFAULT '';
+ALTER TABLE registrations ADD COLUMN IF NOT EXISTS participant_email TEXT NOT NULL DEFAULT '';
+ALTER TABLE registrations ADD COLUMN IF NOT EXISTS participant_phone TEXT NOT NULL DEFAULT '';
+ALTER TABLE registrations ADD COLUMN IF NOT EXISTS participant_department TEXT NOT NULL DEFAULT '';
+ALTER TABLE registrations ADD COLUMN IF NOT EXISTS participant_academic_year TEXT NOT NULL DEFAULT '';
 
 CREATE UNIQUE INDEX IF NOT EXISTS uniq_active_registration
   ON registrations (event_id, user_id)
@@ -112,13 +126,13 @@ ALTER TABLE results ENABLE ROW LEVEL SECURITY;
 INSERT INTO users (name, email, password_hash, roll_number, phone_number, department, academic_year, role, status)
 VALUES
   (
-    'Amritotsavam Admin',
+    'ADMIN',
     'admin@amritotsavam.edu',
     '$2a$10$0rILcLEQnmY3/FnVONl4Me0NfUrlN4h2/QxXOkr241U54DfTjCswW',
-    'CB.EN.ADMIN001',
-    '9876543210',
-    'Cultural Committee',
-    '2026',
+    'ADMIN',
+    '',
+    '',
+    '',
     'ADMIN',
     'ACTIVE'
   )

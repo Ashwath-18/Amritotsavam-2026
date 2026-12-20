@@ -2,7 +2,7 @@
 
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import toast from "react-hot-toast";
-import { Search, Shield, UserCheck, UserX } from "lucide-react";
+import { Search, Shield, Trash2, UserCheck, UserX } from "lucide-react";
 import type { SafeUser, UserRole, UserStatus } from "@/lib/types";
 
 export default function AdminUsersPage() {
@@ -41,6 +41,26 @@ export default function AdminUsersPage() {
       return;
     }
     toast.success("User updated.");
+    loadUsers();
+  };
+
+  const deleteUser = async (u: SafeUser) => {
+    if (
+      !confirm(
+        `Permanently delete account "${u.email}" (${u.rollNumber}) and all of its event registrations?`
+      )
+    ) {
+      return;
+    }
+    const res = await fetch(`/api/admin/users/${u.id}`, {
+      method: "DELETE",
+    });
+    const json = await res.json();
+    if (!res.ok || !json.success) {
+      toast.error(json.message || "Delete failed.");
+      return;
+    }
+    toast.success("User deleted permanently.");
     loadUsers();
   };
 
@@ -92,7 +112,9 @@ export default function AdminUsersPage() {
                 >
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0">
-                      <p className="text-sm font-bold text-slate-900">{u.name}</p>
+                      <p className="text-sm font-bold font-mono text-slate-900">
+                        {u.rollNumber}
+                      </p>
                       <p className="text-slate-500 break-all">{u.email}</p>
                     </div>
                     <div className="flex flex-col items-end gap-1 flex-shrink-0">
@@ -125,7 +147,7 @@ export default function AdminUsersPage() {
                     </span>
                   </div>
 
-                  <div className="flex items-center gap-2 pt-1">
+                  <div className="flex flex-wrap items-center gap-2 pt-1">
                     <button
                       type="button"
                       onClick={() =>
@@ -147,7 +169,7 @@ export default function AdminUsersPage() {
                       }
                       className={`flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl border bg-white font-semibold ${
                         u.status === "ACTIVE"
-                          ? "border-rose-200 text-rose-700"
+                          ? "border-amber-200 text-amber-700"
                           : "border-emerald-200 text-emerald-700"
                       }`}
                     >
@@ -161,6 +183,14 @@ export default function AdminUsersPage() {
                         </>
                       )}
                     </button>
+                    <button
+                      type="button"
+                      onClick={() => deleteUser(u)}
+                      title="Delete user account"
+                      className="p-2 rounded-xl border border-rose-200 bg-white text-rose-600 hover:bg-rose-50"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </button>
                   </div>
                 </div>
               ))}
@@ -171,10 +201,8 @@ export default function AdminUsersPage() {
               <table className="w-full text-left border-collapse text-xs">
                 <thead>
                   <tr className="border-b border-slate-200 text-slate-500 uppercase tracking-wider text-[11px]">
-                    <th className="py-3 px-3">Name &amp; Email</th>
-                    <th className="py-3 px-3">Roll Number</th>
-                    <th className="py-3 px-3">Department &amp; Year</th>
-                    <th className="py-3 px-3">Phone</th>
+                    <th className="py-3 px-3">Roll Number (from Email)</th>
+                    <th className="py-3 px-3">Email ID</th>
                     <th className="py-3 px-3">Role</th>
                     <th className="py-3 px-3">Status</th>
                     <th className="py-3 px-3 text-right">Actions</th>
@@ -183,17 +211,10 @@ export default function AdminUsersPage() {
                 <tbody className="divide-y divide-slate-100">
                   {filtered.map((u) => (
                     <tr key={u.id} className="hover:bg-slate-50/70">
-                      <td className="py-3 px-3">
-                        <p className="font-semibold text-slate-900">{u.name}</p>
-                        <p className="text-slate-500">{u.email}</p>
-                      </td>
-                      <td className="py-3 px-3 font-medium text-slate-700">
+                      <td className="py-3 px-3 font-mono font-bold text-slate-900">
                         {u.rollNumber}
                       </td>
-                      <td className="py-3 px-3 text-slate-600">
-                        {u.department} • {u.academicYear}
-                      </td>
-                      <td className="py-3 px-3 text-slate-600">{u.phoneNumber}</td>
+                      <td className="py-3 px-3 text-slate-600">{u.email}</td>
                       <td className="py-3 px-3">
                         <span
                           className={`px-2.5 py-0.5 rounded-full text-[11px] font-semibold ${
@@ -239,7 +260,7 @@ export default function AdminUsersPage() {
                             }
                             className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border font-medium ${
                               u.status === "ACTIVE"
-                                ? "border-rose-200 text-rose-700 hover:bg-rose-50"
+                                ? "border-amber-200 text-amber-700 hover:bg-amber-50"
                                 : "border-emerald-200 text-emerald-700 hover:bg-emerald-50"
                             }`}
                           >
@@ -252,6 +273,14 @@ export default function AdminUsersPage() {
                                 <UserCheck className="w-3 h-3" /> Activate
                               </>
                             )}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => deleteUser(u)}
+                            title="Delete user account"
+                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-rose-200 text-rose-700 hover:bg-rose-50 font-medium"
+                          >
+                            <Trash2 className="w-3 h-3" /> Delete
                           </button>
                         </div>
                       </td>

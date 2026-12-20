@@ -1,7 +1,7 @@
 import { cancelRegistration, registerForEvent } from "@/lib/db";
 import { jsonError, jsonOk, requireSession } from "@/lib/api-helpers";
 import { sendRegistrationConfirmationEmail } from "@/lib/mailer";
-import { sanitizeText } from "@/lib/validators";
+import { isValidEmail, isValidPhone, sanitizeText } from "@/lib/validators";
 import type { TeamMember } from "@/lib/types";
 
 export async function POST(
@@ -14,15 +14,38 @@ export async function POST(
 
     const { id: eventId } = await params;
     const body = await request.json().catch(() => ({}));
+    const participantName = sanitizeText(body.participantName, 120);
+    const participantRollNumber = sanitizeText(
+      body.participantRollNumber,
+      60
+    ).toUpperCase();
+    const participantEmail = sanitizeText(body.participantEmail, 200).toLowerCase();
+    const participantPhone = sanitizeText(body.participantPhone, 20);
+    const participantDepartment = sanitizeText(body.participantDepartment, 120);
+    const participantAcademicYear = sanitizeText(body.participantAcademicYear, 40);
     const teamName = sanitizeText(body.teamName, 120);
     const notes = sanitizeText(body.notes, 500);
+
+    if (
+      !participantName ||
+      !participantRollNumber ||
+      !isValidEmail(participantEmail) ||
+      !isValidPhone(participantPhone) ||
+      !participantDepartment ||
+      !participantAcademicYear
+    ) {
+      return jsonError(
+        "Please manually enter all required details (name, roll number, valid email, 10-digit phone, department, and academic year).",
+        400
+      );
+    }
 
     const rawMembers = Array.isArray(body.members) ? body.members : [];
     const members: TeamMember[] = rawMembers
       .map((m: Record<string, unknown>) => ({
         name: sanitizeText(m?.name, 120),
         email: sanitizeText(m?.email, 200).toLowerCase(),
-        rollNumber: sanitizeText(m?.rollNumber, 50).toUpperCase(),
+        rollNumber: sanitizeText(m?.rollNumber, 60).toUpperCase(),
         phoneNumber: sanitizeText(m?.phoneNumber, 20),
         role: sanitizeText(m?.role, 40) || "Member",
       }))
@@ -31,6 +54,12 @@ export async function POST(
     const { registration, event, student } = await registerForEvent({
       eventId,
       userId: session.userId,
+      participantName,
+      participantRollNumber,
+      participantEmail,
+      participantPhone,
+      participantDepartment,
+      participantAcademicYear,
       teamName,
       members,
       notes,
@@ -40,6 +69,11 @@ export async function POST(
       student,
       event,
       registrationId: registration.id,
+      participantName,
+      participantRollNumber,
+      participantDepartment,
+      participantAcademicYear,
+      participantPhone,
       teamName: registration.teamName,
       members: registration.members,
     });

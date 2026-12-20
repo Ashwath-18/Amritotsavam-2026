@@ -5,6 +5,7 @@ import { mkdir, readFile, writeFile } from "fs/promises";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import bcrypt from "bcryptjs";
 import { isSupabaseConfigured } from "./storage";
+import { extractRollNumberFromEmail } from "./validators";
 import type {
   EventResult,
   EventStatus,
@@ -33,14 +34,15 @@ const LOCAL_DB_PATH = path.join(process.cwd(), "data", "local-db.json");
 let localWriteQueue: Promise<void> = Promise.resolve();
 
 function toSafeUser(user: UserRecord): SafeUser {
+  const derivedRoll = extractRollNumberFromEmail(user.email);
   return {
     id: user.id,
-    name: user.name,
+    name: user.name || derivedRoll,
     email: user.email,
-    rollNumber: user.rollNumber,
-    phoneNumber: user.phoneNumber,
-    department: user.department,
-    academicYear: user.academicYear,
+    rollNumber: derivedRoll,
+    phoneNumber: user.phoneNumber || "",
+    department: user.department || "",
+    academicYear: user.academicYear || "",
     role: user.role,
     status: user.status,
     createdAt: user.createdAt,
@@ -84,13 +86,13 @@ function buildInitialSeed(): LocalStoreData {
     users: [
       {
         id: adminId,
-        name: "Cultural Fest Admin",
+        name: "ADMIN",
         email: "admin@amritotsavam.edu",
         passwordHash: bcrypt.hashSync("Admin@2026", 10),
-        rollNumber: "CB.EN.ADMIN001",
-        phoneNumber: "9876543210",
-        department: "Cultural Committee",
-        academicYear: "4th Year",
+        rollNumber: "ADMIN",
+        phoneNumber: "",
+        department: "",
+        academicYear: "",
         role: "ADMIN",
         status: "ACTIVE",
         createdAt: now,
@@ -98,13 +100,13 @@ function buildInitialSeed(): LocalStoreData {
       },
       {
         id: studentId,
-        name: "Ananya Krishnan",
+        name: "STUDENT",
         email: "student@cb.students.amrita.edu",
         passwordHash: bcrypt.hashSync("Student@2026", 10),
-        rollNumber: "CB.EN.U4CSE23012",
-        phoneNumber: "9845012345",
-        department: "CSE & Cyber",
-        academicYear: "3rd Year",
+        rollNumber: "STUDENT",
+        phoneNumber: "",
+        department: "",
+        academicYear: "",
         role: "STUDENT",
         status: "ACTIVE",
         createdAt: now,
@@ -406,6 +408,12 @@ function mapRegistrationRow(row: Record<string, unknown>): Registration {
     id: String(row.id),
     eventId: String(row.event_id),
     userId: String(row.user_id),
+    participantName: String(row.participant_name || ""),
+    participantRollNumber: String(row.participant_roll_number || ""),
+    participantEmail: String(row.participant_email || ""),
+    participantPhone: String(row.participant_phone || ""),
+    participantDepartment: String(row.participant_department || ""),
+    participantAcademicYear: String(row.participant_academic_year || ""),
     teamName: String(row.team_name || ""),
     totalMembers: Number(row.total_members || 1),
     members: Array.isArray(row.members) ? (row.members as TeamMember[]) : [],
@@ -496,27 +504,32 @@ export async function listUsers(): Promise<SafeUser[]> {
 }
 
 export async function createUser(input: {
-  name: string;
+  name?: string;
   email: string;
   passwordHash: string;
-  rollNumber: string;
-  phoneNumber: string;
-  department: string;
-  academicYear: string;
+  phoneNumber?: string;
+  department?: string;
+  academicYear?: string;
   role?: UserRole;
 }): Promise<SafeUser> {
   const email = input.email.trim().toLowerCase();
+  const rollNumber = extractRollNumberFromEmail(email);
+  const name = (input.name || "").trim() || rollNumber;
+  const phoneNumber = (input.phoneNumber || "").trim();
+  const department = (input.department || "").trim();
+  const academicYear = (input.academicYear || "").trim();
+
   if (isSupabaseConfigured()) {
     const { data, error } = await getSupabase()
       .from("users")
       .insert({
-        name: input.name,
+        name,
         email,
         password_hash: input.passwordHash,
-        roll_number: input.rollNumber.toUpperCase(),
-        phone_number: input.phoneNumber,
-        department: input.department,
-        academic_year: input.academicYear,
+        roll_number: rollNumber,
+        phone_number: phoneNumber,
+        department,
+        academic_year: academicYear,
         role: input.role || "STUDENT",
         status: "ACTIVE",
       })
@@ -533,13 +546,13 @@ export async function createUser(input: {
     const now = new Date().toISOString();
     const record: UserRecord = {
       id: crypto.randomUUID(),
-      name: input.name,
+      name,
       email,
       passwordHash: input.passwordHash,
-      rollNumber: input.rollNumber.toUpperCase(),
-      phoneNumber: input.phoneNumber,
-      department: input.department,
-      academicYear: input.academicYear,
+      rollNumber,
+      phoneNumber,
+      department,
+      academicYear,
       role: input.role || "STUDENT",
       status: "ACTIVE",
       createdAt: now,
@@ -547,6 +560,29 @@ export async function createUser(input: {
     };
     store.users.push(record);
     return toSafeUser(record);
+  });
+}
+
+export async function deleteUserById(id: string): Promise<boolean> {
+  if (isSupabaseConfigured()) {
+    const { data, error } = await getSupabase()
+      .from("users")
+      .delete()
+      .eq("id", id)
+      .select("id")
+      .maybeSingle();
+    if (error) throw new Error(error.message);
+    return Boolean(data);
+  }
+
+  return mutateLocalStore((store) => {
+    const before = store.users.length;
+    store.users = store.users.filter((u) => u.id !== id);
+    if (store.users.length < before) {
+      store.registrations = store.registrations.filter((r) => r.userId !== id);
+      return true;
+    }
+    return false;
   });
 }
 
@@ -795,6 +831,12 @@ export async function deleteEvent(id: string): Promise<boolean> {
 export async function registerForEvent(input: {
   eventId: string;
   userId: string;
+  participantName: string;
+  participantRollNumber: string;
+  participantEmail: string;
+  participantPhone: string;
+  participantDepartment: string;
+  participantAcademicYear: string;
   teamName: string;
   members: TeamMember[];
   notes: string;
@@ -835,6 +877,12 @@ export async function registerForEvent(input: {
       .insert({
         event_id: input.eventId,
         user_id: input.userId,
+        participant_name: input.participantName.trim(),
+        participant_roll_number: input.participantRollNumber.trim().toUpperCase(),
+        participant_email: input.participantEmail.trim().toLowerCase(),
+        participant_phone: input.participantPhone.trim(),
+        participant_department: input.participantDepartment.trim(),
+        participant_academic_year: input.participantAcademicYear.trim(),
         team_name: event.isGroup ? input.teamName.trim() : "",
         total_members: totalMembers,
         members: event.isGroup ? input.members : [],
@@ -868,6 +916,12 @@ export async function registerForEvent(input: {
       id: `REG-${crypto.randomUUID().slice(0, 8).toUpperCase()}`,
       eventId: input.eventId,
       userId: input.userId,
+      participantName: input.participantName.trim(),
+      participantRollNumber: input.participantRollNumber.trim().toUpperCase(),
+      participantEmail: input.participantEmail.trim().toLowerCase(),
+      participantPhone: input.participantPhone.trim(),
+      participantDepartment: input.participantDepartment.trim(),
+      participantAcademicYear: input.participantAcademicYear.trim(),
       teamName: event.isGroup ? input.teamName.trim() : "",
       totalMembers,
       members: event.isGroup ? input.members : [],
@@ -953,6 +1007,7 @@ async function hydrateRegistrationDetails(
       const reg = mapRegistrationRow(row);
       const ev = (row.events || {}) as Record<string, string>;
       const usr = (row.users || {}) as Record<string, string>;
+      const derivedRoll = usr.email ? extractRollNumberFromEmail(usr.email) : "";
       return {
         ...reg,
         eventTitle: ev.title || "Deleted Event",
@@ -961,12 +1016,12 @@ async function hydrateRegistrationDetails(
         eventTime: ev.event_time || "",
         venue: ev.venue || "",
         eventStatus: (ev.status as EventStatus) || "OPEN",
-        studentName: usr.name || "Unknown",
-        studentEmail: usr.email || "",
-        studentRollNumber: usr.roll_number || "",
-        studentPhone: usr.phone_number || "",
-        studentDepartment: usr.department || "",
-        studentAcademicYear: usr.academic_year || "",
+        studentName: reg.participantName || usr.name || derivedRoll || "Unknown",
+        studentEmail: reg.participantEmail || usr.email || "",
+        studentRollNumber: reg.participantRollNumber || derivedRoll || usr.roll_number || "",
+        studentPhone: reg.participantPhone || usr.phone_number || "",
+        studentDepartment: reg.participantDepartment || usr.department || "",
+        studentAcademicYear: reg.participantAcademicYear || usr.academic_year || "",
       };
     });
   }
@@ -983,6 +1038,7 @@ async function hydrateRegistrationDetails(
     .map((reg) => {
       const ev = store.events.find((e) => e.id === reg.eventId);
       const usr = store.users.find((u) => u.id === reg.userId);
+      const derivedRoll = usr?.email ? extractRollNumberFromEmail(usr.email) : "";
       return {
         ...reg,
         eventTitle: ev?.title || "Deleted Event",
@@ -991,12 +1047,12 @@ async function hydrateRegistrationDetails(
         eventTime: ev?.eventTime || "",
         venue: ev?.venue || "",
         eventStatus: ev?.status || "OPEN",
-        studentName: usr?.name || "Unknown",
-        studentEmail: usr?.email || "",
-        studentRollNumber: usr?.rollNumber || "",
-        studentPhone: usr?.phoneNumber || "",
-        studentDepartment: usr?.department || "",
-        studentAcademicYear: usr?.academicYear || "",
+        studentName: reg.participantName || usr?.name || derivedRoll || "Unknown",
+        studentEmail: reg.participantEmail || usr?.email || "",
+        studentRollNumber: reg.participantRollNumber || derivedRoll || usr?.rollNumber || "",
+        studentPhone: reg.participantPhone || usr?.phoneNumber || "",
+        studentDepartment: reg.participantDepartment || usr?.department || "",
+        studentAcademicYear: reg.participantAcademicYear || usr?.academicYear || "",
       };
     });
 }

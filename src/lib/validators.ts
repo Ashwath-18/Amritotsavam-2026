@@ -2,6 +2,11 @@ export function isValidEmail(email: string): boolean {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim());
 }
 
+export function extractRollNumberFromEmail(email: string): string {
+  const localPart = email.trim().split("@")[0] || "";
+  return localPart.toUpperCase();
+}
+
 export function isValidPhone(phone: string): boolean {
   const digits = phone.replace(/[\s\-+()]/g, "");
   return /^\d{10,13}$/.test(digits);

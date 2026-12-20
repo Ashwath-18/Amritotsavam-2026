@@ -165,13 +165,13 @@ export default function AppShell({ user, children }: AppShellProps) {
         <div className="p-4 border-t border-slate-100 bg-slate-50/60">
           <div className="flex items-center gap-3 mb-3 px-1">
             <div className="w-9 h-9 rounded-full bg-brand-700 text-white flex items-center justify-center text-sm font-bold flex-shrink-0">
-              {user.name.charAt(0).toUpperCase()}
+              {user.rollNumber.charAt(0).toUpperCase()}
             </div>
             <div className="min-w-0">
-              <p className="text-sm font-semibold text-slate-900 truncate">
-                {user.name}
+              <p className="text-xs font-bold font-mono text-slate-900 truncate">
+                {user.rollNumber}
               </p>
-              <p className="text-xs text-slate-500 truncate">{user.rollNumber}</p>
+              <p className="text-[11px] text-slate-500 truncate">{user.email}</p>
             </div>
           </div>
           <button

@@ -6,6 +6,11 @@ interface RegistrationEmailInput {
   student: SafeUser;
   event: FestEvent;
   registrationId: string;
+  participantName?: string;
+  participantRollNumber?: string;
+  participantDepartment?: string;
+  participantAcademicYear?: string;
+  participantPhone?: string;
   teamName: string;
   members: TeamMember[];
 }
@@ -27,9 +32,19 @@ function buildConfirmationHtml({
   student,
   event,
   registrationId,
+  participantName,
+  participantRollNumber,
+  participantDepartment,
+  participantAcademicYear,
+  participantPhone,
   teamName,
   members,
 }: RegistrationEmailInput): string {
+  const displayName = participantName || student.rollNumber || student.name;
+  const displayRoll = participantRollNumber || student.rollNumber;
+  const displayDept = participantDepartment || student.department || "-";
+  const displayYear = participantAcademicYear || student.academicYear || "";
+  const displayPhone = participantPhone || student.phoneNumber || "";
   const memberRows =
     members.length > 0
       ? `
@@ -72,9 +87,9 @@ function buildConfirmationHtml({
       <p style="margin: 6px 0 0 0; font-size: 14px; opacity: 0.92;">Event Registration Confirmation</p>
     </div>
     <div style="padding: 28px 24px;">
-      <p style="margin: 0 0 12px 0; font-size: 15px;">Dear <strong>${escapeHtml(student.name)}</strong>,</p>
+      <p style="margin: 0 0 12px 0; font-size: 15px;">Dear <strong>${escapeHtml(displayName)}</strong>,</p>
       <p style="margin: 0 0 20px 0; font-size: 14px; line-height: 1.6; color: #475569;">
-        Your registration has been confirmed! Keep this email handy or view your QR pass anytime in your Student Profile.
+        Your registration has been confirmed! View all your registered events anytime in your Profile.
       </p>
 
       <div style="background: #fdf2f4; border: 1px solid #f9d0d9; border-radius: 12px; padding: 18px;">
@@ -82,7 +97,8 @@ function buildConfirmationHtml({
         <p style="margin: 4px 0; font-size: 13px; color: #334155;"><strong>Registration ID:</strong> ${escapeHtml(registrationId)}</p>
         <p style="margin: 4px 0; font-size: 13px; color: #334155;"><strong>Date &amp; Time:</strong> ${escapeHtml(event.eventDate)} at ${escapeHtml(event.eventTime)}</p>
         <p style="margin: 4px 0; font-size: 13px; color: #334155;"><strong>Venue:</strong> ${escapeHtml(event.venue)}</p>
-        <p style="margin: 4px 0; font-size: 13px; color: #334155;"><strong>Participant / Roll No.:</strong> ${escapeHtml(student.rollNumber)} (${escapeHtml(student.department)})</p>
+        <p style="margin: 4px 0; font-size: 13px; color: #334155;"><strong>Participant / Roll No.:</strong> ${escapeHtml(displayRoll)} (${escapeHtml(displayDept)}${displayYear ? `, ${escapeHtml(displayYear)}` : ""})</p>
+        ${displayPhone ? `<p style="margin: 4px 0; font-size: 13px; color: #334155;"><strong>Phone:</strong> ${escapeHtml(displayPhone)}</p>` : ""}
         ${teamName ? `<p style="margin: 4px 0; font-size: 13px; color: #334155;"><strong>Team Name:</strong> ${escapeHtml(teamName)}</p>` : ""}
         ${event.organizerName ? `<p style="margin: 4px 0; font-size: 13px; color: #334155;"><strong>Coordinator:</strong> ${escapeHtml(event.organizerName)} ${event.organizerPhone ? `(${escapeHtml(event.organizerPhone)})` : ""}</p>` : ""}
       </div>
